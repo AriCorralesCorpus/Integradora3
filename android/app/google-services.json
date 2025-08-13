@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "36976509453",
+    "project_id": "integradora2-fancyplus",
+    "storage_bucket": "integradora2-fancyplus.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:36976509453:android:d47a53e7b326a189a24b44",
+        "android_client_info": {
+          "package_name": "com.fancyplus.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "36976509453-4n31dlrt4p2v8kci96r47rqpcscpc294.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.fancyplus.app",
+            "certificate_hash": "841b4962d3d31df31a25d226396519880d6fd1fd"
+          }
+        },
+        {
+          "client_id": "36976509453-ivqbvcsbql9630n9omqafkn7ooqapote.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAKdMYzDCaCJI8a674tT_fgYOgpzyMIkkM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "36976509453-ivqbvcsbql9630n9omqafkn7ooqapote.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

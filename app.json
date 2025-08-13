@@ -1,0 +1,46 @@
+{
+  "expo": {
+    "name": "fancy-plus",
+    "slug": "fancy-plus",
+    "scheme": "fancyplus",
+    "facebookAppId": "770906528603381",
+    "facebookDisplayName": "Fancy Plus",
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/logo2.png",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/logo2.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "ios": {
+      "bundleIdentifier": "com.fancyplus.app",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.fancyplus.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/logo2.png",
+        "backgroundColor": "#ffffff"
+      },
+      "edgeToEdgeEnabled": true
+    },
+    "web": {
+      "favicon": "./assets/logo2.png"
+    },
+    "plugins": [
+      "expo-web-browser"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "157289fe-9105-4b33-9817-cd44e2b811c5"
+      }
+    }
+  }
+}

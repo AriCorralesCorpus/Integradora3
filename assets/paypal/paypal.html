@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Pago PayPal</title>
+  <script src="https://www.paypal.com/sdk/js?client-id=ASsU8SSHdqP-rzQV6Iq8ODWDamtUlQxsGB2MZcFalh8hm9BCpu5lNVTyRi8oAYeF_Utimj53wkVfZeeS&currency=MXN"></script>
+</head>
+<body style="text-align:center; padding-top:50px; font-family:sans-serif;">
+
+  <h2>Suscripción Premium</h2>
+  <p>Pago seguro con PayPal</p>
+  <div id="paypal-button-container"></div>
+
+  <script>
+    // Leer iduser desde la URL: ?iduser=123
+    const urlParams = new URLSearchParams(window.location.search);
+    const iduser = urlParams.get('iduser');
+
+    if (!iduser) {
+      alert('❌ No se recibió el ID de usuario');
+    }
+
+    paypal.Buttons({
+      createOrder: function(data, actions) {
+        return actions.order.create({
+          purchase_units: [{
+            amount: { value: '80.00', currency_code: 'MXN' }
+          }]
+        });
+      },
+      onApprove: function(data, actions) {
+        return actions.order.capture().then(function(details) {
+          const transactionId = details.id;
+          const monto = details.purchase_units[0].amount.value;
+          const moneda = details.purchase_units[0].amount.currency_code;
+
+          fetch('https://www.fancyplus.digital/api/confirmarPagoPayPal', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              iduser,
+              transactionId,
+              monto,
+              moneda
+            })
+          })
+          .then(res => res.json())
+          .then(resData => {
+            alert('✅ Suscripción registrada con éxito');
+          })
+          .catch(err => {
+            console.error('❌ Error registrando pago:', err);
+            alert('❌ Error registrando pago');
+          });
+        });
+      },
+      onError: function(err) {
+        console.error('Error en PayPal:', err);
+        alert('❌ Error procesando el pago');
+      }
+    }).render('#paypal-button-container');
+  </script>
+
+</body>
+</html>
