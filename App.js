@@ -2,7 +2,6 @@ import 'react-native-gesture-handler';
 import React, { useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
-import { GoogleSignin } from "@react-native-google-signin/google-signin";
 
 import PrimeraPantalla from './screens/PrimeraPantalla';
 import CardiacoScreen from './screens/CardiacoScreen';
@@ -23,14 +22,7 @@ import PaypalScreen from './screens/PaypalScreen';
 const Stack = createStackNavigator();
 
 export default function App() {
-  useEffect(() => {
-    GoogleSignin.configure({
-      webClientId: '36976509453-mbh7h14ov8377uvq2dvpo38tbiik0plq.apps.googleusercontent.com',
-      androidClientId: '36976509453-4n31dlrt4p2v8kci96r47rqpcscpc294.apps.googleusercontent.com', // Android Client
-      offlineAccess: true,
-      profileImageSize: 150,
-    });
-  }, []);
+
 
   return (
     <NavigationContainer>

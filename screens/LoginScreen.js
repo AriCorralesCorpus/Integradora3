@@ -545,12 +545,7 @@ import {
   makeRedirectUri,
   ResponseType,
 } from 'expo-auth-session';
-import {
-  GoogleSignin,
-  isSuccessResponse,
-  isErrorWithCode,
-  statusCodes,
-} from "@react-native-google-signin/google-signin";
+
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -651,54 +646,7 @@ export default function LoginScreen({ navigation }) {
     verificarSesion();
   }, []);
 
-  // Google Sign-In
-  const handleGoogleSignIn = async () => {
-    setIsSubmitting(true);
-    try {
-      await GoogleSignin.hasPlayServices();
-      const response = await GoogleSignin.signIn();
 
-      if (isSuccessResponse(response)) {
-        const { idToken } = response.data;
-        const backendResponse = await fetch('https://www.fancyplus.digital/api/users/google-login-movil', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token: idToken }),
-        });
-
-        const data = await backendResponse.json();
-
-        if (backendResponse.ok && data.user) {
-          await AsyncStorage.setItem('userSession', JSON.stringify(data.user));
-          await AsyncStorage.setItem('token', data.token);
-          navigation.replace(data.user.rol === 'medico' ? 'PrimeraPantallaMedico' : 'Inicio');
-        } else {
-          Alert.alert('Error', data.message || 'No autorizado con Google');
-        }
-      } else {
-        Alert.alert("Google Signin", "Google Signin fue cancelado");
-      }
-    } catch (error) {
-      if (isErrorWithCode(error)) {
-        switch (error.code) {
-          case statusCodes.IN_PROGRESS:
-            Alert.alert("Google Signin", "Google Signin en progreso");
-            break;
-          case statusCodes.PLAY_SERVICES_NOT_AVAILABLE:
-            Alert.alert("Google Signin", "Play Services no están disponibles");
-            break;
-          case statusCodes.SIGN_IN_CANCELLED:
-            Alert.alert("Google Signin", "Inicio de sesión cancelado");
-            break;
-          default:
-            Alert.alert("Google Signin", error.code);
-        }
-      } else {
-        Alert.alert("Google Signin", "Ocurrió un error inesperado");
-      }
-    }
-    setIsSubmitting(false);
-  };
 
   return (
     <ImageBackground source={require('../assets/1.png')} style={styles.background}>
@@ -730,7 +678,7 @@ export default function LoginScreen({ navigation }) {
               <View style={styles.socialRow}>
                 <TouchableOpacity
                   style={[styles.socialButton, { backgroundColor: '#db4437' }]}
-                  onPress={handleGoogleSignIn}
+                  
                   disabled={isSubmitting}
                 >
                   <AntDesign name="google" size={24} color="#fff" />
