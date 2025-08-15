@@ -521,6 +521,35 @@
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -553,6 +582,9 @@ export default function LoginScreen({ navigation }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Estado para mostrar/ocultar contraseña
+const [showPassword, setShowPassword] = useState(false);
+
 
   const BACKEND_LOGIN_URL = 'https://www.fancyplus.digital/api/users/loginMovil';
 
@@ -648,62 +680,51 @@ export default function LoginScreen({ navigation }) {
 
 
 
-  return (
-    <ImageBackground source={require('../assets/1.png')} style={styles.background}>
-      <KeyboardAvoidingView behavior="padding" style={styles.keyboardAvoidingView}>
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-          <View style={styles.container}>
-            <Image source={require('../assets/logo.png')} style={styles.logo} />
+return (
+  <ImageBackground source={require('../assets/1.png')} style={styles.background}>
+    <KeyboardAvoidingView behavior="padding" style={styles.keyboardAvoidingView}>
+      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+        <View style={styles.container}>
+          <Image source={require('../assets/logo.png')} style={styles.logo} />
 
-            <BlurView intensity={50} tint="light" style={styles.overlay}>
-              <TextInput
-                style={styles.input}
-                placeholder="Nombre de Usuario"
-                onChangeText={setUsername}
-                value={username}
-                placeholderTextColor="#000"
-              />
-              <TextInput
-                style={styles.input}
-                placeholder="Contraseña"
-                secureTextEntry
-                onChangeText={setPassword}
-                value={password}
-                placeholderTextColor="#000"
-              />
-              <TouchableOpacity style={styles.button} onPress={handleLogin} >
-                <Text style={styles.buttonText}>INICIAR SESIÓN</Text>
-              </TouchableOpacity>
+          <BlurView intensity={50} tint="light" style={styles.overlay}>
+            <TextInput
+              style={styles.input}
+              placeholder="Nombre de Usuario"
+              onChangeText={setUsername}
+              value={username}
+              placeholderTextColor="#000"
+            />
+         <View style={styles.passwordContainer}>
+  <TextInput
+    style={styles.passwordInput}
+    placeholder="Contraseña"
+    secureTextEntry={!showPassword}
+    onChangeText={setPassword}
+    value={password}
+    placeholderTextColor="#000"
+  />
+  <TouchableOpacity
+    onPress={() => setShowPassword(!showPassword)}
+    style={styles.eyeIcon}
+  >
+    <FontAwesome
+      name={showPassword ? "eye-slash" : "eye"}
+      size={20}
+      color="#000"
+    />
+  </TouchableOpacity>
+</View>
 
-              <View style={styles.socialRow}>
-                <TouchableOpacity
-                  style={[styles.socialButton, { backgroundColor: '#db4437' }]}
-                  
-                  disabled={isSubmitting}
-                >
-                  <AntDesign name="google" size={24} color="#fff" />
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[styles.socialButton, { backgroundColor: '#1877f2' }]}
-                  onPress={() => promptFacebook()}
-                >
-                  <FontAwesome name="facebook" size={24} color="#fff" />
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[styles.socialButton, { backgroundColor: '#000' }]}
-                  onPress={() => promptGithub()}
-                >
-                  <AntDesign name="github" size={24} color="#fff" />
-                </TouchableOpacity>
-              </View>
-            </BlurView>
-          </View>
-        </TouchableWithoutFeedback>
-      </KeyboardAvoidingView>
-    </ImageBackground>
-  );
+            <TouchableOpacity style={styles.button} onPress={handleLogin}>
+              <Text style={styles.buttonText}>INICIAR SESIÓN</Text>
+            </TouchableOpacity>
+          </BlurView>
+        </View>
+      </TouchableWithoutFeedback>
+    </KeyboardAvoidingView>
+  </ImageBackground>
+);
 }
 
 const styles = StyleSheet.create({
@@ -748,6 +769,27 @@ const styles = StyleSheet.create({
     marginTop: 20,
     gap: 15,
   },
+  passwordContainer: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  width: '100%',
+  backgroundColor: 'rgba(255, 255, 255, 0.2)',
+  borderRadius: 10,
+  borderWidth: 1,
+  borderColor: '#000',
+  marginBottom: 20,
+  paddingHorizontal: 10,
+  top: 10,
+},
+passwordInput: {
+  flex: 1,
+  paddingVertical: 12,
+  paddingLeft: 10,
+  textAlign: 'left',
+},
+eyeIcon: {
+  padding: 12,
+},
   socialButton: {
     width: 50,
     height: 50,
@@ -756,3 +798,269 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 });
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// import React, { useState, useEffect } from 'react';
+// import {
+//   View,
+//   Text,
+//   TextInput,
+//   TouchableOpacity,
+//   StyleSheet,
+//   ImageBackground,
+//   Image,
+//   KeyboardAvoidingView,
+//   TouchableWithoutFeedback,
+//   Keyboard,
+//   Alert,
+// } from 'react-native';
+// import AsyncStorage from '@react-native-async-storage/async-storage';
+// import { BlurView } from 'expo-blur';
+// import { AntDesign, FontAwesome } from '@expo/vector-icons';
+// import * as WebBrowser from 'expo-web-browser';
+// import * as Google from 'expo-auth-session/providers/google';
+// import { GoogleAuthProvider, signInWithCredential } from 'firebase/auth';
+// import { auth } from "../config/firebaseConfig";
+
+// WebBrowser.maybeCompleteAuthSession();
+
+// export default function LoginScreen({ navigation }) {
+//   const [username, setUsername] = useState('');
+//   const [password, setPassword] = useState('');
+//   const [isSubmitting, setIsSubmitting] = useState(false);
+//   const [showPassword, setShowPassword] = useState(false);
+
+//   const BACKEND_LOGIN_URL = 'https://www.fancyplus.digital/api/users/loginMovil';
+
+//   const handleLogin = async () => {
+//     setIsSubmitting(true);
+//     try {
+//       const response = await fetch(BACKEND_LOGIN_URL, {
+//         method: 'POST',
+//         headers: { 'Content-Type': 'application/json' },
+//         body: JSON.stringify({
+//           email: username,
+//           password: password,
+//         }),
+//       });
+
+//       const text = await response.text();
+//       let data;
+//       try {
+//         data = JSON.parse(text);
+//       } catch (e) {
+//         Alert.alert('Error', 'Respuesta inválida del servidor');
+//         setIsSubmitting(false);
+//         return;
+//       }
+
+//       if (response.ok && data.user) {
+//         await AsyncStorage.setItem('userSession', JSON.stringify(data.user));
+//         await AsyncStorage.setItem('token', data.token);
+//         navigation.replace(
+//           data.user.rol === 'medico' ? 'PrimeraPantallaMedico' : 'Inicio'
+//         );
+//       } else {
+//         Alert.alert('Error', data.message || 'Credenciales incorrectas');
+//       }
+//     } catch (err) {
+//       Alert.alert('Error', 'No se pudo conectar con el servidor');
+//     }
+//     setIsSubmitting(false);
+//   };
+
+// // =========================
+// // GOOGLE SIGN-IN (Expo Go)
+// // =========================
+// const GOOGLE_WEB_CLIENT_ID = '142104466970-nl39h4ipp7u7c770026nigu4tngij8d0.apps.googleusercontent.com';
+
+// const [requestGoogle, responseGoogle, promptGoogle] = Google.useIdTokenAuthRequest({
+//   clientId: GOOGLE_WEB_CLIENT_ID,
+// });
+
+//   useEffect(() => {
+//     const signInToFirebase = async () => {
+//       if (responseGoogle?.type === 'success') {
+//         try {
+//           const idToken = responseGoogle.params?.id_token;
+//           if (!idToken) {
+//             Alert.alert('Google', 'No se recibió id_token');
+//             return;
+//           }
+//           const credential = GoogleAuthProvider.credential(idToken);
+//           const result = await signInWithCredential(auth, credential);
+//           const firebaseIdToken = await result.user.getIdToken();
+
+//           const session = {
+//             id: result.user.uid,
+//             email: result.user.email,
+//             nombre: result.user.displayName,
+//             foto: result.user.photoURL,
+//             rol: 'paciente',
+//             provider: 'google',
+//           };
+
+//           await AsyncStorage.setItem('userSession', JSON.stringify(session));
+//           await AsyncStorage.setItem('token', firebaseIdToken);
+
+//           navigation.replace('Inicio');
+//         } catch (e) {
+//           console.log(e);
+//           Alert.alert('Google', 'No se pudo iniciar sesión con Google');
+//         }
+//       }
+//     };
+//     signInToFirebase();
+//   }, [responseGoogle, navigation]);
+
+//   return (
+//     <ImageBackground source={require('../assets/1.png')} style={styles.background}>
+//       <KeyboardAvoidingView behavior="padding" style={styles.keyboardAvoidingView}>
+//         <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+//           <View style={styles.container}>
+//             <Image source={require('../assets/logo.png')} style={styles.logo} />
+
+//             <BlurView intensity={50} tint="light" style={styles.overlay}>
+//               <TextInput
+//                 style={styles.input}
+//                 placeholder="Nombre de Usuario"
+//                 onChangeText={setUsername}
+//                 value={username}
+//                 placeholderTextColor="#000"
+//               />
+
+//               <View style={styles.passwordContainer}>
+//                 <TextInput
+//                   style={styles.passwordInput}
+//                   placeholder="Contraseña"
+//                   secureTextEntry={!showPassword}
+//                   onChangeText={setPassword}
+//                   value={password}
+//                   placeholderTextColor="#000"
+//                 />
+//                 <TouchableOpacity
+//                   onPress={() => setShowPassword(!showPassword)}
+//                   style={styles.eyeIcon}
+//                 >
+//                   <FontAwesome
+//                     name={showPassword ? 'eye-slash' : 'eye'}
+//                     size={20}
+//                     color="#000"
+//                   />
+//                 </TouchableOpacity>
+//               </View>
+
+//               <TouchableOpacity style={styles.button} onPress={handleLogin} disabled={isSubmitting}>
+//                 <Text style={styles.buttonText}>
+//                   {isSubmitting ? 'ENTRANDO...' : 'INICIAR SESIÓN'}
+//                 </Text>
+//               </TouchableOpacity>
+
+//               {/* Botón solo de Google */}
+//               <View style={{ marginTop: 12 }}>
+//                 <TouchableOpacity
+//                   style={styles.googleButton}
+//                   onPress={() => promptGoogle()}
+//                   disabled={!requestGoogle}
+//                 >
+//                   <AntDesign name="google" size={24} color="#DB4437" />
+//                 </TouchableOpacity>
+//               </View>
+//             </BlurView>
+//           </View>
+//         </TouchableWithoutFeedback>
+//       </KeyboardAvoidingView>
+//     </ImageBackground>
+//   );
+// }
+
+// const styles = StyleSheet.create({
+//   background: { flex: 1, resizeMode: 'cover', justifyContent: 'center' },
+//   keyboardAvoidingView: { flex: 1, justifyContent: 'center' },
+//   container: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+//   logo: { width: 230, height: 200, resizeMode: 'contain', position: 'absolute', top: 60 },
+//   overlay: {
+//     width: '80%',
+//     padding: 40,
+//     borderRadius: 10,
+//     alignItems: 'center',
+//     top: 130,
+//     overflow: 'hidden',
+//   },
+//   input: {
+//     width: '100%',
+//     backgroundColor: 'rgba(255, 255, 255, 0.2)',
+//     padding: 12,
+//     marginBottom: 20,
+//     borderRadius: 10,
+//     textAlign: 'center',
+//     borderWidth: 1,
+//     borderColor: '#000',
+//     top: 10,
+//   },
+//   button: {
+//     backgroundColor: '#FFF',
+//     paddingVertical: 12,
+//     paddingHorizontal: 12,
+//     borderRadius: 10,
+//     marginTop: 20,
+//   },
+//   buttonText: {
+//     fontSize: 18,
+//     color: '#004c8c',
+//     fontWeight: 'bold',
+//   },
+//   passwordContainer: {
+//     flexDirection: 'row',
+//     alignItems: 'center',
+//     width: '100%',
+//     backgroundColor: 'rgba(255, 255, 255, 0.2)',
+//     borderRadius: 10,
+//     borderWidth: 1,
+//     borderColor: '#000',
+//     marginBottom: 20,
+//     paddingHorizontal: 10,
+//     top: 10,
+//   },
+//   passwordInput: {
+//     flex: 1,
+//     paddingVertical: 12,
+//     paddingLeft: 10,
+//     textAlign: 'left',
+//   },
+//   eyeIcon: {
+//     padding: 12,
+//   },
+//   googleButton: {
+//     width: 50,
+//     height: 50,
+//     borderRadius: 25,
+//     borderWidth: 1,
+//     borderColor: '#000',
+//     backgroundColor: '#fff',
+//     justifyContent: 'center',
+//     alignItems: 'center',
+//   },
+// });

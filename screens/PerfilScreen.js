@@ -536,6 +536,319 @@
 //   );
 // }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// import React, { useEffect, useState } from 'react';
+// import {
+//   View,
+//   Text,
+//   StyleSheet,
+//   Image,
+//   ScrollView,
+//   ActivityIndicator,
+//   StatusBar,
+//   TouchableOpacity,
+//   Alert,
+// } from 'react-native';
+// import AsyncStorage from '@react-native-async-storage/async-storage';
+// import { LinearGradient } from 'expo-linear-gradient';
+// import { BlurView } from 'expo-blur';
+// import { useNavigation } from '@react-navigation/native';
+// import { Linking } from 'react-native'; 
+// import { Ionicons } from '@expo/vector-icons';
+// import { CommonActions } from '@react-navigation/native';
+
+// export default function PerfilScreen() {
+//   const [user, setUser] = useState(null);
+//   const [perfil, setPerfil] = useState(null);
+//   const [loading, setLoading] = useState(true);
+//   const navigation = useNavigation();
+//   const [isPremium, setIsPremium] = useState(false);
+
+//   // Sección para navegación inferior (igual que PrimeraPantalla)
+//   const sections = [
+//     { title: 'Ritmos Cardiacos', screen: 'Ritmos Cardiacos', icon: require('../assets/cardiaco.png') },
+//     { title: 'Signos Vitales', screen: 'Signos Vitales', icon: require('../assets/vitales.png') },
+//     { title: 'Monitoreo de Postura', screen: 'Monitoreo de Postura', icon: require('../assets/postura.png') },
+//     { title: 'Contactos Médicos', screen: 'Contactos Médicos', icon: require('../assets/doctor.png') },
+//     { title: 'Agendar Cita Médica', screen: 'Agendar Cita Médica', icon: require('../assets/calendario.png') },
+//   ];
+
+//   const fetchPerfil = async () => {
+//     try {
+//       const token = await AsyncStorage.getItem('token');
+//       if (!token) {
+//         setLoading(false);
+//         return;
+//       }
+
+//       const response = await fetch('https://www.fancyplus.digital/api/users/perfil', {
+//         headers: { Authorization: `Bearer ${token}` },
+//       });
+
+//       if (!response.ok) {
+//         setLoading(false);
+//         return;
+//       }
+
+//       const data = await response.json();
+//       setPerfil(data);
+//       setLoading(false);
+//     } catch (error) {
+//       console.error('Error en fetchPerfil:', error);
+//       setLoading(false);
+//     }
+//   };
+
+// useEffect(() => {
+//   const fetchData = async () => {
+//     try {
+//       const session = await AsyncStorage.getItem('userSession');
+//       if (session) {
+//         const parsed = JSON.parse(session);
+//         setUser(parsed);
+
+//         const type = String(parsed.account_type || parsed.accountType || '')
+//           .trim()
+//           .toLowerCase();
+//         setIsPremium(type === 'premium');
+//       }
+
+//       await fetchPerfil();
+//     } catch (err) {
+//       console.log('Error cargando datos:', err);
+//     }
+//   };
+
+//   fetchData();
+// }, []);
+
+//   const handleLogout = async () => {
+//   try {
+//     const stored = await AsyncStorage.getItem('userSession');
+//     if (stored) {
+//       const user = JSON.parse(stored);
+//       await fetch('https://www.fancyplus.digital/api/users/logoutMovil', {
+//         method: 'POST',
+//         headers: { 'Content-Type': 'application/json' },
+//         body: JSON.stringify({ id: user.id }),
+//       });
+//     }
+//     await AsyncStorage.removeItem('userSession');
+//     await AsyncStorage.removeItem('token');
+
+//     // 🔹 Esto reinicia el stack de navegación
+//     navigation.dispatch(
+//       CommonActions.reset({
+//         index: 0,
+//         routes: [{ name: 'LoginScreen' }],
+//       })
+//     );
+//   } catch (error) {
+//     Alert.alert('Error', 'Hubo un problema al cerrar sesión');
+//   }
+// };
+
+//   if (loading) {
+//     return (
+//       <View style={styles.center}>
+//         <ActivityIndicator size="large" color="#3b82f6" />
+//       </View>
+//     );
+//   }
+
+//   if (!perfil) {
+//     return (
+//       <View style={styles.center}>
+//         <Text style={styles.errorText}>No se pudo cargar el perfil</Text>
+//       </View>
+//     );
+//   }
+//   const handleEmergency = async () => {
+//   try {
+//     // Opcional: si tu endpoint no requiere autenticación, puedes quitar esta parte
+//     const session = await AsyncStorage.getItem('userSession');
+//     if (!session) {
+//       Alert.alert('Error', 'No hay sesión activa');
+//       return;
+//     }
+
+//     const usuario = JSON.parse(session);
+
+//     const res = await fetch('https://www.fancyplus.digital/api/users/enviar-emergencia', {
+//       method: 'POST',
+//       headers: {
+//         'Content-Type': 'application/json'
+//         // Si tu API requiere token, añade:
+//         // 'Authorization': `Bearer ${token}`
+//       },
+//       body: JSON.stringify({ iduser: usuario.iduser }) // aunque el backend no use iduser, lo enviamos para mantener consistencia
+//     });
+
+//     const contentType = res.headers.get('content-type');
+//     let data;
+
+//     if (contentType && contentType.includes('application/json')) {
+//       data = await res.json();
+//     } else {
+//       const text = await res.text();
+//       console.warn('Respuesta no JSON del servidor:', text);
+//       Alert.alert('Error', 'El servidor devolvió una respuesta no válida.');
+//       return;
+//     }
+
+//     if (data.success) {
+//       Alert.alert('Emergencia', data.message || 'Mensaje enviado correctamente');
+//     } else {
+//       Alert.alert('Error', data.error || 'No se pudo enviar el mensaje');
+//     }
+//   } catch (err) {
+//     console.error('Error al enviar emergencia:', err);
+//     Alert.alert('Error', 'Error al enviar mensaje de emergencia');
+//   }
+// };
+
+//   return (
+//     <LinearGradient
+//       colors={['#9333ea', '#6366f1', '#3b82f6']}
+//       start={{ x: 0, y: 1 }}
+//       end={{ x: 1, y: 0 }}
+//       style={styles.gradient}
+//     >
+//       <StatusBar translucent backgroundColor="transparent" barStyle="light-content" />
+
+//       {/* Header superior */}
+//       <BlurView intensity={50} tint="light" style={styles.header}>
+//         <Image source={require('../assets/logonegro.png')} style={styles.logo} />
+//         <Text style={styles.headerText}>Mi Perfil</Text>
+//         <TouchableOpacity onPress={handleLogout}>
+//           <Image source={require('../assets/puerta.png')} style={styles.menuIcon} />
+//         </TouchableOpacity>
+//       </BlurView>
+
+//       <ScrollView contentContainerStyle={styles.container}>
+//         <View style={styles.iconContainer}>
+//           <Image source={require('../assets/usericon.png')} style={styles.personIcon} />
+//         </View>
+
+//         <Text style={styles.name}>{perfil.name} {perfil.apellidos}</Text>
+//         <Text style={styles.email}>{perfil.email}</Text>
+
+//         <BlurView intensity={40} tint="light" style={styles.separator} />
+
+//        <Text style={styles.sectionTitle}>Datos Personales</Text>
+
+// <View style={styles.cardContainer}>
+//   {[
+//     ['Edad', perfil.edad],
+//     ['Teléfono', perfil.telefono],
+//     ['Código Postal', perfil.cp],
+//     ['Municipio', perfil.municipio],
+//     ['Estado', perfil.estado],
+//     ['País', perfil.pais],
+//   ].map(([label, value]) => (
+//     <View key={label} style={styles.card}>
+//       <Text style={styles.cardLabel}>{label}</Text>
+//       <Text style={styles.cardValue}>{value ?? 'N/A'}</Text>
+//     </View>
+//   ))}
+// </View>
+// {/* 🔹 Apartado Premium / Free */}
+// {isPremium ? (
+// <View style={styles.premiumBox}>
+//   <Image
+//     source={require('../assets/crown.png')} // ruta a tu imagen
+//     style={{ width: 45, height: 45, marginRight: 10 }}
+//     resizeMode="contain"
+//   />
+//   <Text style={{ fontWeight: 'bold', color: '#9b4503ff' }}>CLIENTE PREMIUM</Text>
+// </View>
+
+// ) : (
+//   <TouchableOpacity
+//     style={styles.upgradeButton}
+//     onPress={() => Linking.openURL('https://www.fancyplus.digital/login')}
+//   >
+//     <Text style={styles.upgradeText}>CONVIÉRTETE EN PREMIUM</Text>
+//     <Image
+//     source={require('../assets/free.png')} // 👈 cambia la ruta a donde tengas la imagen
+//     style={{ width: 50, height: 50, marginLeft: 8 }}
+//     resizeMode="contain"
+//   />
+//   </TouchableOpacity>
+// )}
+
+
+//       </ScrollView>
+
+//  {/* NAV INFERIOR */}
+// <BlurView intensity={50} tint="light" style={styles.bottomNav}>
+//   {/* Ícono Casa */}
+//   <TouchableOpacity onPress={() => navigation.navigate('Inicio')}>
+//     <Image source={require('../assets/casa.png')} style={styles.navIcon} />
+//   </TouchableOpacity>
+
+//   {/* Ícono Monitoreo de Postura */}
+//   <TouchableOpacity onPress={() => navigation.navigate('Monitoreo de Postura')}>
+//     <Image source={require('../assets/postura.png')} style={styles.navIcon} />
+//   </TouchableOpacity>
+
+//   {/* Espacio para el botón de emergencia */}
+//   <View style={{ width: 70 }} />
+
+//   {/* Ícono Contactos Médicos */}
+//   <TouchableOpacity onPress={() => navigation.navigate('Contactos Médicos')}>
+//     <Image source={require('../assets/doctor.png')} style={styles.navIcon} />
+//   </TouchableOpacity>
+
+//   {/* Ícono Agendar Cita Médica */}
+//   <TouchableOpacity onPress={() => navigation.navigate('Agendar Cita Médica')}>
+//     <Image source={require('../assets/calendario.png')} style={styles.navIcon} />
+//   </TouchableOpacity>
+// </BlurView>
+
+// {/* Botón de Emergencia flotante */}
+// <TouchableOpacity
+//   style={styles.floatingEmergencyButton}
+//   onPress={handleEmergency}
+// >
+//   <Image source={require('../assets/emergencia.png')} style={styles.floatingImage} />
+// </TouchableOpacity>
+
+//     </LinearGradient>
+//   );
+// }
 import React, { useEffect, useState } from 'react';
 import {
   View,
@@ -551,54 +864,61 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
-import { useNavigation, CommonActions, useIsFocused } from '@react-navigation/native';
-import { Image as RNImage } from 'react-native';
-import { Linking } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { Linking } from 'react-native'; 
+import { CommonActions } from '@react-navigation/native';
+import * as Location from 'expo-location';
+import * as ImagePicker from 'expo-image-picker';
 
 export default function PerfilScreen() {
+  const [user, setUser] = useState(null);
   const [perfil, setPerfil] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [isPremium, setIsPremium] = useState(false);
-  const [iduser, setIduser] = useState(null);
-
   const navigation = useNavigation();
-  const isFocused = useIsFocused();
+  const [isPremium, setIsPremium] = useState(false);
 
-  // 🔹 Obtener datos del perfil cuando la pantalla está activa
-  useEffect(() => {
-    if (isFocused) {
-      fetchUserData();
-    }
-  }, [isFocused]);
-
-  const fetchUserData = async () => {
-    setLoading(true);
+  const fetchPerfil = async () => {
     try {
       const token = await AsyncStorage.getItem('token');
       if (!token) {
         setLoading(false);
         return;
       }
-
-      const res = await fetch('https://www.fancyplus.digital/api/users/profile', {
-        method: 'GET',
-        headers: {
-          "Authorization": `Bearer ${token}`
-        }
+      const response = await fetch('https://www.fancyplus.digital/api/users/perfil', {
+        headers: { Authorization: `Bearer ${token}` },
       });
-
-      const data = await res.json();
-      if (data) {
-        setPerfil(data);
-        setIduser(data.id || data.iduser || null);
-        setIsPremium(data.isPremium || false);
+      if (!response.ok) {
+        setLoading(false);
+        return;
       }
+      const data = await response.json();
+      setPerfil(data);
+      setLoading(false);
     } catch (error) {
-      console.error("Error cargando perfil:", error);
-    } finally {
+      console.error('Error en fetchPerfil:', error);
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const session = await AsyncStorage.getItem('userSession');
+        if (session) {
+          const parsed = JSON.parse(session);
+          setUser(parsed);
+          const type = String(parsed.account_type || parsed.accountType || '')
+            .trim()
+            .toLowerCase();
+          setIsPremium(type === 'premium');
+        }
+        await fetchPerfil();
+      } catch (err) {
+        console.log('Error cargando datos:', err);
+      }
+    };
+    fetchData();
+  }, []);
 
   const handleLogout = async () => {
     try {
@@ -613,7 +933,6 @@ export default function PerfilScreen() {
       }
       await AsyncStorage.removeItem('userSession');
       await AsyncStorage.removeItem('token');
-
       navigation.dispatch(
         CommonActions.reset({
           index: 0,
@@ -625,17 +944,49 @@ export default function PerfilScreen() {
     }
   };
 
-  const handlePremium = () => {
-    if (iduser) {
-      navigation.navigate('PaypalScreen', { iduser });
-    } else {
-      Alert.alert('Error', 'No se pudo obtener el ID de usuario');
+const handleEmergency = async () => {
+  try {
+    // Opcional: si tu endpoint no requiere autenticación, puedes quitar esta parte
+    const session = await AsyncStorage.getItem('userSession');
+    if (!session) {
+      Alert.alert('Error', 'No hay sesión activa');
+      return;
     }
-  };
 
-  const handleEmergency = () => {
-    navigation.navigate('Emergencia');
-  };
+    const usuario = JSON.parse(session);
+
+    const res = await fetch('https://www.fancyplus.digital/api/users/enviar-emergencia', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+        // Si tu API requiere token, añade:
+        // 'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({ iduser: usuario.iduser }) // aunque el backend no use iduser, lo enviamos para mantener consistencia
+    });
+
+    const contentType = res.headers.get('content-type');
+    let data;
+
+    if (contentType && contentType.includes('application/json')) {
+      data = await res.json();
+    } else {
+      const text = await res.text();
+      console.warn('Respuesta no JSON del servidor:', text);
+      Alert.alert('Error', 'El servidor devolvió una respuesta no válida.');
+      return;
+    }
+
+    if (data.success) {
+      Alert.alert('Emergencia', data.message || 'Mensaje enviado correctamente');
+    } else {
+      Alert.alert('Error', data.error || 'No se pudo enviar el mensaje');
+    }
+  } catch (err) {
+    console.error('Error al enviar emergencia:', err);
+    Alert.alert('Error', 'Error al enviar mensaje de emergencia');
+  }
+};
 
   if (loading) {
     return (
@@ -654,10 +1005,13 @@ export default function PerfilScreen() {
   }
 
   return (
-    <LinearGradient colors={['#9333ea', '#6366f1', '#3b82f6']} style={styles.gradient}>
+    <LinearGradient
+      colors={['#9333ea', '#6366f1', '#3b82f6']}
+      start={{ x: 0, y: 1 }}
+      end={{ x: 1, y: 0 }}
+      style={styles.gradient}
+    >
       <StatusBar translucent backgroundColor="transparent" barStyle="light-content" />
-
-      {/* Header */}
       <BlurView intensity={50} tint="light" style={styles.header}>
         <Image source={require('../assets/logonegro.png')} style={styles.logo} />
         <Text style={styles.headerText}>Mi Perfil</Text>
@@ -670,12 +1024,10 @@ export default function PerfilScreen() {
         <View style={styles.iconContainer}>
           <Image source={require('../assets/usericon.png')} style={styles.personIcon} />
         </View>
-
         <Text style={styles.name}>{perfil.name} {perfil.apellidos}</Text>
         <Text style={styles.email}>{perfil.email}</Text>
 
         <BlurView intensity={40} tint="light" style={styles.separator} />
-
         <Text style={styles.sectionTitle}>Datos Personales</Text>
 
         <View style={styles.cardContainer}>
@@ -694,21 +1046,30 @@ export default function PerfilScreen() {
           ))}
         </View>
 
-        {/* Estado Premium / Free */}
         {isPremium ? (
           <View style={styles.premiumBox}>
-            <Image source={require('../assets/crown.png')} style={{ width: 45, height: 45, marginRight: 10 }} resizeMode="contain" />
+            <Image
+              source={require('../assets/crown.png')}
+              style={{ width: 45, height: 45, marginRight: 10 }}
+              resizeMode="contain"
+            />
             <Text style={{ fontWeight: 'bold', color: '#9b4503ff' }}>CLIENTE PREMIUM</Text>
           </View>
         ) : (
-          <TouchableOpacity style={styles.upgradeButton} onPress={handlePremium}>
+          <TouchableOpacity
+            style={styles.upgradeButton}
+            onPress={() => Linking.openURL('https://www.fancyplus.digital/login')}
+          >
             <Text style={styles.upgradeText}>CONVIÉRTETE EN PREMIUM</Text>
-            <Image source={require('../assets/free.png')} style={{ width: 50, height: 50, marginLeft: 8 }} resizeMode="contain" />
+            <Image
+              source={require('../assets/free.png')}
+              style={{ width: 50, height: 50, marginLeft: 8 }}
+              resizeMode="contain"
+            />
           </TouchableOpacity>
         )}
       </ScrollView>
 
-      {/* NAV INFERIOR */}
       <BlurView intensity={50} tint="light" style={styles.bottomNav}>
         <TouchableOpacity onPress={() => navigation.navigate('Inicio')}>
           <Image source={require('../assets/casa.png')} style={styles.navIcon} />
@@ -725,14 +1086,13 @@ export default function PerfilScreen() {
         </TouchableOpacity>
       </BlurView>
 
-      {/* Botón Emergencia */}
+      {/* Botón Emergencia flotante */}
       <TouchableOpacity style={styles.floatingEmergencyButton} onPress={handleEmergency}>
         <Image source={require('../assets/emergencia.png')} style={styles.floatingImage} />
       </TouchableOpacity>
     </LinearGradient>
   );
 }
-
 const styles = StyleSheet.create({
   gradient: { flex: 1 },
   header: {
@@ -947,23 +1307,5 @@ upgradeText: {
   fontFamily: 'monospace',
   color: '#fff',
 },
-botonPremium: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFD700',
-    padding: 12,
-    borderRadius: 10,
-    marginTop: 20,
-  },
-  crown: {
-    width: 40, // 🔹 Más grande
-    height: 40,
-    marginRight: 10,
-  },
-  textoPremium: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#000',
-  },
 
 });

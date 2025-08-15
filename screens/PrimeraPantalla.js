@@ -594,9 +594,49 @@ const PrimeraPantalla = () => {
     });
   }, []);
 
-  const handleEmergency = () => {
-    navigation.navigate('Emergencia');
-  };
+  const handleEmergency = async () => {
+  try {
+    // Opcional: si tu endpoint no requiere autenticación, puedes quitar esta parte
+    const session = await AsyncStorage.getItem('userSession');
+    if (!session) {
+      Alert.alert('Error', 'No hay sesión activa');
+      return;
+    }
+
+    const usuario = JSON.parse(session);
+
+    const res = await fetch('https://www.fancyplus.digital/api/users/enviar-emergencia', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+        // Si tu API requiere token, añade:
+        // 'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({ iduser: usuario.iduser }) // aunque el backend no use iduser, lo enviamos para mantener consistencia
+    });
+
+    const contentType = res.headers.get('content-type');
+    let data;
+
+    if (contentType && contentType.includes('application/json')) {
+      data = await res.json();
+    } else {
+      const text = await res.text();
+      console.warn('Respuesta no JSON del servidor:', text);
+      Alert.alert('Error', 'El servidor devolvió una respuesta no válida.');
+      return;
+    }
+
+    if (data.success) {
+      Alert.alert('Emergencia', data.message || 'Mensaje enviado correctamente');
+    } else {
+      Alert.alert('Error', data.error || 'No se pudo enviar el mensaje');
+    }
+  } catch (err) {
+    console.error('Error al enviar emergencia:', err);
+    Alert.alert('Error', 'Error al enviar mensaje de emergencia');
+  }
+};
 
   return (
     < SafeAreaView style={{ flex: 1 }}>
@@ -675,13 +715,10 @@ const PrimeraPantalla = () => {
   </TouchableOpacity>
 </BlurView>
 
-{/* Botón de Emergencia flotante */}
-<TouchableOpacity
-  style={styles.floatingEmergencyButton}
-  onPress={handleEmergency}
->
-  <Image source={require('../assets/emergencia.png')} style={styles.floatingImage} />
-</TouchableOpacity>
+  {/* Botón Emergencia flotante */}
+      <TouchableOpacity style={styles.floatingEmergencyButton} onPress={handleEmergency}>
+        <Image source={require('../assets/emergencia.png')} style={styles.floatingImage} />
+      </TouchableOpacity>
 
     </LinearGradient>
     </SafeAreaView>
