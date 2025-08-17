@@ -2,7 +2,7 @@
   "expo": {
     "name": "fancy-plus",
     "slug": "fancy-plus",
-    "owner": "estefany.cor",  // 👈 este es clave para el redirect
+    "owner": "estefany.cor",
     "scheme": "fancyplus",
     "facebookAppId": "770906528603381",
     "facebookDisplayName": "Fancy Plus",
@@ -26,7 +26,10 @@
     },
     "android": {
       "package": "com.fancyplus.app",
-      "permissions": ["ACCESS_FINE_LOCATION", "CAMERA"],
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "CAMERA"
+      ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/logo2.png",
         "backgroundColor": "#ffffff"
@@ -37,7 +40,8 @@
       "favicon": "./assets/logo2.png"
     },
     "plugins": [
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-audio"
     ],
     "extra": {
       "eas": {
