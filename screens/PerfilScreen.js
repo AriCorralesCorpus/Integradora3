@@ -944,49 +944,119 @@ export default function PerfilScreen() {
     }
   };
 
-const handleEmergency = async () => {
+// const handleEmergency = async () => {
+//   try {
+//     // Opcional: si tu endpoint no requiere autenticación, puedes quitar esta parte
+//     const session = await AsyncStorage.getItem('userSession');
+//     if (!session) {
+//       Alert.alert('Error', 'No hay sesión activa');
+//       return;
+//     }
+
+//     const usuario = JSON.parse(session);
+
+//     const res = await fetch('https://www.fancyplus.digital/api/users/enviar-emergencia', {
+//       method: 'POST',
+//       headers: {
+//         'Content-Type': 'application/json'
+//         // Si tu API requiere token, añade:
+//         // 'Authorization': `Bearer ${token}`
+//       },
+//       body: JSON.stringify({ iduser: usuario.iduser }) // aunque el backend no use iduser, lo enviamos para mantener consistencia
+//     });
+
+//     const contentType = res.headers.get('content-type');
+//     let data;
+
+//     if (contentType && contentType.includes('application/json')) {
+//       data = await res.json();
+//     } else {
+//       const text = await res.text();
+//       console.warn('Respuesta no JSON del servidor:', text);
+//       Alert.alert('Error', 'El servidor devolvió una respuesta no válida.');
+//       return;
+//     }
+
+//     if (data.success) {
+//       Alert.alert('Emergencia', data.message || 'Mensaje enviado correctamente');
+//     } else {
+//       Alert.alert('Error', data.error || 'No se pudo enviar el mensaje');
+//     }
+//   } catch (err) {
+//     console.error('Error al enviar emergencia:', err);
+//     Alert.alert('Error', 'Error al enviar mensaje de emergencia');
+//   }
+// };
+const handleEmergency = async (uriAudio = null) => {
   try {
-    // Opcional: si tu endpoint no requiere autenticación, puedes quitar esta parte
+    // 1. Pedir permiso de ubicación
+    const { status } = await Location.requestForegroundPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permiso denegado', 'No se pudo acceder a la ubicación.');
+      return;
+    }
+
+    // 2. Obtener coordenadas
+    const location = await Location.getCurrentPositionAsync({});
+    const { latitude, longitude } = location.coords;
+
+    // 3. Obtener sesión de usuario
     const session = await AsyncStorage.getItem('userSession');
     if (!session) {
       Alert.alert('Error', 'No hay sesión activa');
       return;
     }
-
     const usuario = JSON.parse(session);
 
-    const res = await fetch('https://www.fancyplus.digital/api/users/enviar-emergencia', {
-      method: 'POST',
+    // 4. Crear FormData (soporta texto + archivos)
+    const formData = new FormData();
+    formData.append("iduser", usuario.iduser);
+    formData.append("lat", latitude);
+    formData.append("lng", longitude);
+
+    // 🔊 Si hay audio grabado, adjuntarlo
+    if (uriAudio) {
+      formData.append("audio", {
+        uri: uriAudio,
+        type: "audio/m4a",   // 👈 asegúrate que coincide con el formato de expo-av
+        name: "nota-voz.m4a"
+      });
+    }
+
+    // 5. Enviar al backend
+    const res = await fetch("https://www.fancyplus.digital/api/users/enviar-emergencia", {
+      method: "POST",
+      body: formData,
       headers: {
-        'Content-Type': 'application/json'
-        // Si tu API requiere token, añade:
-        // 'Authorization': `Bearer ${token}`
+        "Content-Type": "multipart/form-data", 
       },
-      body: JSON.stringify({ iduser: usuario.iduser }) // aunque el backend no use iduser, lo enviamos para mantener consistencia
     });
 
-    const contentType = res.headers.get('content-type');
-    let data;
+    // 6. Procesar respuesta (puede no ser JSON válido)
+    const text = await res.text();
+    console.log("📩 Respuesta del servidor:", text);
 
-    if (contentType && contentType.includes('application/json')) {
-      data = await res.json();
-    } else {
-      const text = await res.text();
-      console.warn('Respuesta no JSON del servidor:', text);
-      Alert.alert('Error', 'El servidor devolvió una respuesta no válida.');
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch (e) {
+      Alert.alert("Error", `El servidor devolvió algo inesperado:\n${text}`);
       return;
     }
 
+    // 7. Mostrar notificación
     if (data.success) {
-      Alert.alert('Emergencia', data.message || 'Mensaje enviado correctamente');
+      Alert.alert("Emergencia", data.message || "Mensaje enviado con éxito");
     } else {
-      Alert.alert('Error', data.error || 'No se pudo enviar el mensaje');
+      Alert.alert("Error", data.error || "No se pudo enviar la emergencia");
     }
+
   } catch (err) {
-    console.error('Error al enviar emergencia:', err);
-    Alert.alert('Error', 'Error al enviar mensaje de emergencia');
+    console.error("Error al enviar emergencia:", err);
+    Alert.alert("Error", `Fallo en la app: ${err.message}`);
   }
 };
+
 
   if (loading) {
     return (

@@ -2019,6 +2019,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import { RefreshControl } from 'react-native-gesture-handler';
 import * as Linking from 'expo-linking';
+import { Calendar } from "react-native-calendars";
+import * as Location from 'expo-location';
 
 export default function CitaScreen() {
   const [user, setUser] = useState(null); // { iduser, nombre, ... }
@@ -2035,6 +2037,8 @@ const [showPremiumAlert, setShowPremiumAlert] = useState(false);
   const [selectedDate, setSelectedDate] = useState('');
   const [medicosAPI, setMedicosAPI] = useState([]);
   const [selectedMedicoId, setSelectedMedicoId] = useState(null);
+const [horariosFiltrados, setHorariosFiltrados] = useState(horariosDisponibles);
+const [markedDates, setMarkedDates] = useState({});
 
   /* ------------------ NUEVOS estados para citas ------------------ */
   const [showCitasModal, setShowCitasModal] = useState(false);
@@ -2089,6 +2093,12 @@ useEffect(() => {
   fetchUserSession();
 }, []);
   
+useEffect(() => {
+  if (showDatePicker && selectedMedicoId) {
+    fetchDisponibilidadesMes(selectedMedicoId);
+  }
+}, [showDatePicker, selectedMedicoId]);
+
 
   /* -------------- Helper: obtener médicos según tipo ------------ */
   const fetchMedicosForTipo = async (tipoSeleccionado) => {
@@ -2139,17 +2149,40 @@ useEffect(() => {
   };
 
   /* ------------------ Date picker y selección hora --------------- */
-  const onChangeDate = (event, selected) => {
-    if (event.type === 'set') {
-      const currentDate = selected || date;
-      setShowDatePicker(Platform.OS === 'ios');
-      setDate(currentDate);
-      setSelectedDate(currentDate.toDateString());
-      setShowModal(true); // Mostrar lista de horas
-    } else {
-      setShowDatePicker(false);
+  // const onChangeDate = (event, selected) => {
+  //   if (event.type === 'set') {
+  //     const currentDate = selected || date;
+  //     setShowDatePicker(Platform.OS === 'ios');
+  //     setDate(currentDate);
+  //     setSelectedDate(currentDate.toDateString());
+  //     setShowModal(true); // Mostrar lista de horas
+  //   } else {
+  //     setShowDatePicker(false);
+  //   }
+  // };
+const onChangeDate = async (event, selected) => {
+  if (event.type === 'set') {
+    const currentDate = selected || date;
+    setShowDatePicker(Platform.OS === 'ios');
+    setDate(currentDate);
+
+    const fechaStr = currentDate.toISOString().split('T')[0];
+    setSelectedDate(fechaStr);
+
+    if (!selectedMedicoId) {
+      alert("Debes seleccionar un médico primero");
+      return;
     }
-  };
+
+    // Obtener horarios filtrados
+    const libres = await fetchHorariosDisponibles(fechaStr, selectedMedicoId);
+    setHorariosFiltrados(libres);
+
+    setShowModal(true); // Mostrar modal con horas
+  } else {
+    setShowDatePicker(false);
+  }
+};
 
   /* -------------------- Validación y confirmación ---------------- */
   const handleConfirmCita = () => {
@@ -2275,47 +2308,234 @@ useEffect(() => {
     );
   };
 
-  const handleEmergency = async () => {
+const fetchDisponibilidad = async (fecha, idMedico, marcarEnCalendario = false) => {
   try {
-    // Opcional: si tu endpoint no requiere autenticación, puedes quitar esta parte
+    const token = await AsyncStorage.getItem("token");
+    if (!token) return [];
+
+    // 🔹 Consulta disponibilidad general (true/false)
+    const respDisponibilidad = await fetch(
+      `https://www.fancyplus.digital/api/users/citas/check/${idMedico}/${fecha}`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    const dataDisponibilidad = await respDisponibilidad.json();
+
+    console.log("Disponibilidad recibida:", dataDisponibilidad);
+
+    // 🔹 Marcar fecha en calendario
+    // if (marcarEnCalendario) {
+    //   setMarkedDates((prev) => ({
+    //     ...prev,
+    //     [fecha]: {
+    //       selected: true,
+    //       selectedColor: dataDisponibilidad.disponible ? "green" : "red",
+    //       disableTouchEvent: !dataDisponibilidad.disponible,
+    //     },
+    //   }));
+    // }
+
+    // 🔹 Si no hay disponibilidad, retornamos [] y no buscamos horarios
+    if (!dataDisponibilidad.disponible) {
+      return [];
+    }
+
+    // 🔹 Consulta horas ocupadas
+    const respCitas = await fetch(
+      `https://www.fancyplus.digital/api/users/citas/${idMedico}/${fecha}`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    const citasOcupadas = await respCitas.json();
+
+    // 🔹 Arreglo con todas tus horas base
+    const horariosBase = [
+      "09:00", "09:30", "10:00", "10:30",
+      "11:00", "11:30", "12:00", "12:30",
+      "13:00", "13:30", "14:00", "14:30",
+    ];
+
+    // 🔹 Filtramos horarios disponibles
+    const libres = horariosBase.filter(
+      (hora) => !citasOcupadas.some((c) => c.hora === hora)
+    );
+
+    return libres;
+  } catch (err) {
+    console.error("Error al consultar disponibilidad:", err);
+    return [];
+  }
+};
+
+const fetchDisponibilidadesMes = async (idMedico) => {
+  try {
+    const token = await AsyncStorage.getItem("token");
+    if (!token) return;
+
+    const response = await fetch(
+      `https://www.fancyplus.digital/api/users/citas/disponibilidad/mes/${idMedico}`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+
+    const data = await response.json();
+    console.log("📅 Disponibilidades del mes:", data);
+
+    const horariosBase = [
+      "09:00","09:30","10:00","10:30",
+      "11:00","11:30","12:00","12:30",
+      "13:00","13:30","14:00","14:30",
+    ];
+
+    const marks = {};
+data.forEach((d) => {
+  const fechaISO = d.fecha.split("T")[0]; // yyyy-mm-dd
+
+  marks[fechaISO] = {
+    selected: true,
+    selectedColor: d.disponible ? "green" : "red",
+    disableTouchEvent: !d.disponible,
+  };
+});
+
+
+
+    console.log("✅ Marks construidos:", marks);
+    setMarkedDates(marks);
+
+  } catch (err) {
+    console.error("❌ Error al obtener disponibilidades:", err);
+  }
+};
+
+
+// const fetchHorariosDisponibles = async (fecha, idmedico) => {
+//   try {
+//     const token = await AsyncStorage.getItem("token");
+//     if (!token) return horariosDisponibles;
+
+//     const response = await axios.get(
+//       `https://www.fancyplus.digital/api/users/citas/disponibilidad/${idmedico}/${fecha}`,
+//       { headers: { Authorization: `Bearer ${token}` } }
+//     );
+
+//     const citasOcupadas = response.data.map((c) => c.hora);
+//     return horariosDisponibles.filter((hora) => !citasOcupadas.includes(hora));
+//   } catch (err) {
+//     console.error("Error al obtener disponibilidad:", err);
+//     return horariosDisponibles;
+//   }
+// };
+
+
+
+//   const handleEmergency = async () => {
+//   try {
+//     // Opcional: si tu endpoint no requiere autenticación, puedes quitar esta parte
+//     const session = await AsyncStorage.getItem('userSession');
+//     if (!session) {
+//       Alert.alert('Error', 'No hay sesión activa');
+//       return;
+//     }
+
+//     const usuario = JSON.parse(session);
+
+//     const res = await fetch('https://www.fancyplus.digital/api/users/enviar-emergencia', {
+//       method: 'POST',
+//       headers: {
+//         'Content-Type': 'application/json'
+//         // Si tu API requiere token, añade:
+//         // 'Authorization': `Bearer ${token}`
+//       },
+//       body: JSON.stringify({ iduser: usuario.iduser }) // aunque el backend no use iduser, lo enviamos para mantener consistencia
+//     });
+
+//     const contentType = res.headers.get('content-type');
+//     let data;
+
+//     if (contentType && contentType.includes('application/json')) {
+//       data = await res.json();
+//     } else {
+//       const text = await res.text();
+//       console.warn('Respuesta no JSON del servidor:', text);
+//       Alert.alert('Error', 'El servidor devolvió una respuesta no válida.');
+//       return;
+//     }
+
+//     if (data.success) {
+//       Alert.alert('Emergencia', data.message || 'Mensaje enviado correctamente');
+//     } else {
+//       Alert.alert('Error', data.error || 'No se pudo enviar el mensaje');
+//     }
+//   } catch (err) {
+//     console.error('Error al enviar emergencia:', err);
+//     Alert.alert('Error', 'Error al enviar mensaje de emergencia');
+//   }
+// };
+const handleEmergency = async (uriAudio = null) => {
+  try {
+    // 1. Pedir permiso de ubicación
+    const { status } = await Location.requestForegroundPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permiso denegado', 'No se pudo acceder a la ubicación.');
+      return;
+    }
+
+    // 2. Obtener coordenadas
+    const location = await Location.getCurrentPositionAsync({});
+    const { latitude, longitude } = location.coords;
+
+    // 3. Obtener sesión de usuario
     const session = await AsyncStorage.getItem('userSession');
     if (!session) {
       Alert.alert('Error', 'No hay sesión activa');
       return;
     }
-
     const usuario = JSON.parse(session);
 
-    const res = await fetch('https://www.fancyplus.digital/api/users/enviar-emergencia', {
-      method: 'POST',
+    // 4. Crear FormData (soporta texto + archivos)
+    const formData = new FormData();
+    formData.append("iduser", usuario.iduser);
+    formData.append("lat", latitude);
+    formData.append("lng", longitude);
+
+    // 🔊 Si hay audio grabado, adjuntarlo
+    if (uriAudio) {
+      formData.append("audio", {
+        uri: uriAudio,
+        type: "audio/m4a",   // 👈 asegúrate que coincide con el formato de expo-av
+        name: "nota-voz.m4a"
+      });
+    }
+
+    // 5. Enviar al backend
+    const res = await fetch("https://www.fancyplus.digital/api/users/enviar-emergencia", {
+      method: "POST",
+      body: formData,
       headers: {
-        'Content-Type': 'application/json'
-        // Si tu API requiere token, añade:
-        // 'Authorization': `Bearer ${token}`
+        "Content-Type": "multipart/form-data", 
       },
-      body: JSON.stringify({ iduser: usuario.iduser }) // aunque el backend no use iduser, lo enviamos para mantener consistencia
     });
 
-    const contentType = res.headers.get('content-type');
-    let data;
+    // 6. Procesar respuesta (puede no ser JSON válido)
+    const text = await res.text();
+    console.log("📩 Respuesta del servidor:", text);
 
-    if (contentType && contentType.includes('application/json')) {
-      data = await res.json();
-    } else {
-      const text = await res.text();
-      console.warn('Respuesta no JSON del servidor:', text);
-      Alert.alert('Error', 'El servidor devolvió una respuesta no válida.');
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch (e) {
+      Alert.alert("Error", `El servidor devolvió algo inesperado:\n${text}`);
       return;
     }
 
+    // 7. Mostrar notificación
     if (data.success) {
-      Alert.alert('Emergencia', data.message || 'Mensaje enviado correctamente');
+      Alert.alert("Emergencia", data.message || "Mensaje enviado con éxito");
     } else {
-      Alert.alert('Error', data.error || 'No se pudo enviar el mensaje');
+      Alert.alert("Error", data.error || "No se pudo enviar la emergencia");
     }
+
   } catch (err) {
-    console.error('Error al enviar emergencia:', err);
-    Alert.alert('Error', 'Error al enviar mensaje de emergencia');
+    console.error("Error al enviar emergencia:", err);
+    Alert.alert("Error", `Fallo en la app: ${err.message}`);
   }
 };
 
@@ -2364,7 +2584,7 @@ useEffect(() => {
             </TouchableOpacity>
 
             {/* ----- Fecha ----- */}
-            <Text style={styles.label}>Fecha:</Text>
+            {/* <Text style={styles.label}>Fecha:</Text>
             <TouchableOpacity
               style={[styles.datePicker, !selectedMedicoId && { opacity: 0.6 }]}
               onPress={() => {
@@ -2376,7 +2596,20 @@ useEffect(() => {
               }}
             >
               <Text>{selectedDate || 'Selecciona una fecha'}</Text>
-            </TouchableOpacity>
+            </TouchableOpacity> */}
+            <Text style={styles.label}>Fecha:</Text>
+<TouchableOpacity
+  style={[styles.datePicker, !selectedMedicoId && { opacity: 0.6 }]}
+  onPress={() => {
+    if (!selectedMedicoId) {
+      alert("Selecciona un médico antes de elegir fecha");
+      return;
+    }
+    setShowDatePicker(true); // en este caso abreremos el modal del calendario
+  }}
+>
+  <Text>{selectedDate || "Selecciona una fecha"}</Text>
+</TouchableOpacity>
 
             {/* ----- Especialidad (solo lectura) ----- */}
             <Text style={styles.label}>Especialidad:</Text>
@@ -2466,12 +2699,61 @@ useEffect(() => {
 
         {/* ======================= M O D A L E S ======================= */}
 
+
+{/* ----- Modal: Calendario ----- */}
+{/* ----- Modal: Selección de fecha (Calendario) ----- */}
+<Modal visible={showDatePicker} transparent>
+  <View style={styles.modalOverlay}>
+    <View style={styles.modalContent}>
+      <Text style={styles.modalTitle}>Selecciona una fecha:</Text>
+
+<Calendar
+  minDate={new Date().toISOString().split("T")[0]}
+  onDayPress={async (day) => {
+    const fecha = day.dateString;
+    setSelectedDate(fecha);
+
+    // 🔹 Traer horarios de ese día
+    const libres = await fetchDisponibilidad(fecha, selectedMedicoId, false);
+    setHorariosFiltrados(libres);
+
+    // 🔹 Solo marcarlo como seleccionado, sin cambiar su color original
+    setMarkedDates((prev) => ({
+      ...prev,
+      [fecha]: {
+        ...(prev[fecha] || {}),
+        selected: true,
+      },
+    }));
+
+    setShowDatePicker(false);
+    setShowModal(true);
+  }}
+  markedDates={markedDates}
+/>
+
+
+<TouchableOpacity
+  style={styles.button}
+  onPress={() => {
+    setShowDatePicker(false); // cerrar calendario manualmente
+    setShowModal(true);       // abrir horarios
+  }}
+>
+  <Text style={styles.buttonText}>Cerrar</Text>
+</TouchableOpacity>
+
+    </View>
+  </View>
+</Modal>
+
+
         {/* ----- Modal: Horarios disponibles ----- */}
         <Modal visible={showModal} transparent>
           <View style={styles.modalOverlay}>
             <View style={styles.modalContent}>
               <Text style={styles.modalTitle}>Horarios disponibles para {selectedDate}:</Text>
-              <FlatList
+              {/* <FlatList
                 data={horariosDisponibles}
                 keyExtractor={(item) => item}
                 renderItem={({ item }) => (
@@ -2485,7 +2767,23 @@ useEffect(() => {
                     <Text style={styles.horarioText}>{item}</Text>
                   </Pressable>
                 )}
-              />
+              /> */}
+              <FlatList
+  data={horariosFiltrados}
+  keyExtractor={(item) => item}
+  renderItem={({ item }) => (
+    <Pressable
+      style={styles.horarioItem}
+      onPress={() => {
+        setCitaInfo({ ...citaInfo, hora: item });
+        setShowModal(false);
+      }}
+    >
+      <Text style={styles.horarioText}>{item}</Text>
+    </Pressable>
+  )}
+/>
+
               <TouchableOpacity style={styles.button} onPress={() => setShowModal(false)}>
                 <Text style={styles.buttonText}>Cerrar</Text>
               </TouchableOpacity>
@@ -2647,7 +2945,7 @@ useEffect(() => {
         <Image source={require('../assets/emergencia.png')} style={styles.floatingImage} />
       </TouchableOpacity>
         {/* Date Picker */}
-        {showDatePicker && (
+        {/* {showDatePicker && (
           <DateTimePicker
             value={date}
             mode="date"
@@ -2655,7 +2953,7 @@ useEffect(() => {
             minimumDate={new Date()}
             onChange={onChangeDate}
           />
-        )}
+        )} */}
       </View>
     </LinearGradient>
   );
