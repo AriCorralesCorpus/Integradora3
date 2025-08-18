@@ -2165,19 +2165,19 @@ const onChangeDate = async (event, selected) => {
     const currentDate = selected || date;
     setShowDatePicker(Platform.OS === 'ios');
     setDate(currentDate);
-
     const fechaStr = currentDate.toISOString().split('T')[0];
     setSelectedDate(fechaStr);
-
     if (!selectedMedicoId) {
       alert("Debes seleccionar un médico primero");
       return;
     }
-
-    // Obtener horarios filtrados
-    const libres = await fetchHorariosDisponibles(fechaStr, selectedMedicoId);
-    setHorariosFiltrados(libres);
-
+    // 🔹 Verificar disponibilidad antes de mostrar horarios
+    const disponibilidad = await fetchDisponibilidad(fechaStr, selectedMedicoId, false);
+    if (disponibilidad.length === 0) {
+      alert("No hay horarios disponibles para este día.");
+      return;
+    }
+    setHorariosFiltrados(disponibilidad);
     setShowModal(true); // Mostrar modal con horas
   } else {
     setShowDatePicker(false);
@@ -2307,20 +2307,56 @@ const onChangeDate = async (event, selected) => {
       ]
     );
   };
-
 const fetchDisponibilidad = async (fecha, idMedico, marcarEnCalendario = false) => {
   try {
     const token = await AsyncStorage.getItem("token");
     if (!token) return [];
-
     // 🔹 Consulta disponibilidad general (true/false)
     const respDisponibilidad = await fetch(
       `https://www.fancyplus.digital/api/users/citas/check/${idMedico}/${fecha}`,
       { headers: { Authorization: `Bearer ${token}` } }
     );
     const dataDisponibilidad = await respDisponibilidad.json();
-
     console.log("Disponibilidad recibida:", dataDisponibilidad);
+    // 🔹 Si no hay disponibilidad, retornamos [] y no buscamos horarios
+    if (!dataDisponibilidad.disponible) {
+      return [];
+    }
+    // 🔹 Consulta horas ocupadas
+    const respCitas = await fetch(
+      `https://www.fancyplus.digital/api/users/citas/${idMedico}/${fecha}`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    const citasOcupadas = await respCitas.json();
+    // 🔹 Arreglo con todas tus horas base (6 horarios disponibles)
+    const horariosBase = [
+      "09:00", "10:00", "11:00", "13:00", "14:30", "16:00"
+    ];
+    // 🔹 Filtramos horarios disponibles
+    const libres = horariosBase.filter(
+      (hora) => !citasOcupadas.some((c) => c.hora === hora)
+    );
+    return libres;
+  } catch (err) {
+    console.error("Error al consultar disponibilidad:", err);
+    return [];
+  }
+};
+
+
+// const fetchDisponibilidad = async (fecha, idMedico, marcarEnCalendario = false) => {
+//   try {
+//     const token = await AsyncStorage.getItem("token");
+//     if (!token) return [];
+
+//     // 🔹 Consulta disponibilidad general (true/false)
+//     const respDisponibilidad = await fetch(
+//       `https://www.fancyplus.digital/api/users/citas/check/${idMedico}/${fecha}`,
+//       { headers: { Authorization: `Bearer ${token}` } }
+//     );
+//     const dataDisponibilidad = await respDisponibilidad.json();
+
+//     console.log("Disponibilidad recibida:", dataDisponibilidad);
 
     // 🔹 Marcar fecha en calendario
     // if (marcarEnCalendario) {
@@ -2334,76 +2370,102 @@ const fetchDisponibilidad = async (fecha, idMedico, marcarEnCalendario = false) 
     //   }));
     // }
 
-    // 🔹 Si no hay disponibilidad, retornamos [] y no buscamos horarios
-    if (!dataDisponibilidad.disponible) {
-      return [];
-    }
+//     // 🔹 Si no hay disponibilidad, retornamos [] y no buscamos horarios
+//     if (!dataDisponibilidad.disponible) {
+//       return [];
+//     }
 
-    // 🔹 Consulta horas ocupadas
-    const respCitas = await fetch(
-      `https://www.fancyplus.digital/api/users/citas/${idMedico}/${fecha}`,
-      { headers: { Authorization: `Bearer ${token}` } }
-    );
-    const citasOcupadas = await respCitas.json();
+//     // 🔹 Consulta horas ocupadas
+//     const respCitas = await fetch(
+//       `https://www.fancyplus.digital/api/users/citas/${idMedico}/${fecha}`,
+//       { headers: { Authorization: `Bearer ${token}` } }
+//     );
+//     const citasOcupadas = await respCitas.json();
 
-    // 🔹 Arreglo con todas tus horas base
-    const horariosBase = [
-      "09:00", "09:30", "10:00", "10:30",
-      "11:00", "11:30", "12:00", "12:30",
-      "13:00", "13:30", "14:00", "14:30",
-    ];
+//     // 🔹 Arreglo con todas tus horas base
+//     const horariosBase = [
+//       "09:00", "09:30", "10:00", "10:30",
+//       "11:00", "11:30", "12:00", "12:30",
+//       "13:00", "13:30", "14:00", "14:30",
+//     ];
 
-    // 🔹 Filtramos horarios disponibles
-    const libres = horariosBase.filter(
-      (hora) => !citasOcupadas.some((c) => c.hora === hora)
-    );
+//     // 🔹 Filtramos horarios disponibles
+//     const libres = horariosBase.filter(
+//       (hora) => !citasOcupadas.some((c) => c.hora === hora)
+//     );
 
-    return libres;
-  } catch (err) {
-    console.error("Error al consultar disponibilidad:", err);
-    return [];
-  }
-};
-
+//     return libres;
+//   } catch (err) {
+//     console.error("Error al consultar disponibilidad:", err);
+//     return [];
+//   }
+// };
 const fetchDisponibilidadesMes = async (idMedico) => {
   try {
     const token = await AsyncStorage.getItem("token");
     if (!token) return;
-
     const response = await fetch(
       `https://www.fancyplus.digital/api/users/citas/disponibilidad/mes/${idMedico}`,
       { headers: { Authorization: `Bearer ${token}` } }
     );
-
     const data = await response.json();
     console.log("📅 Disponibilidades del mes:", data);
-
-    const horariosBase = [
-      "09:00","09:30","10:00","10:30",
-      "11:00","11:30","12:00","12:30",
-      "13:00","13:30","14:00","14:30",
-    ];
-
     const marks = {};
-data.forEach((d) => {
-  const fechaISO = d.fecha.split("T")[0]; // yyyy-mm-dd
-
-  marks[fechaISO] = {
-    selected: true,
-    selectedColor: d.disponible ? "green" : "red",
-    disableTouchEvent: !d.disponible,
-  };
-});
-
-
-
+    data.forEach((d) => {
+      const fechaISO = d.fecha.split("T")[0]; // yyyy-mm-dd
+      marks[fechaISO] = {
+        selected: true,
+        selectedColor: d.disponible ? "green" : "red",
+        disableTouchEvent: !d.disponible,
+      };
+    });
     console.log("✅ Marks construidos:", marks);
     setMarkedDates(marks);
-
   } catch (err) {
     console.error("❌ Error al obtener disponibilidades:", err);
   }
 };
+
+
+// const fetchDisponibilidadesMes = async (idMedico) => {
+//   try {
+//     const token = await AsyncStorage.getItem("token");
+//     if (!token) return;
+
+//     const response = await fetch(
+//       `https://www.fancyplus.digital/api/users/citas/disponibilidad/mes/${idMedico}`,
+//       { headers: { Authorization: `Bearer ${token}` } }
+//     );
+
+//     const data = await response.json();
+//     console.log("📅 Disponibilidades del mes:", data);
+
+//     const horariosBase = [
+//       "09:00","09:30","10:00","10:30",
+//       "11:00","11:30","12:00","12:30",
+//       "13:00","13:30","14:00","14:30",
+//     ];
+
+//     const marks = {};
+// data.forEach((d) => {
+//   const fechaISO = d.fecha.split("T")[0]; // yyyy-mm-dd
+
+//   marks[fechaISO] = {
+//     selected: true,
+//     selectedColor: d.disponible ? "green" : "red",
+//     disableTouchEvent: !d.disponible,
+//   };
+// });
+
+
+
+//     console.log("✅ Marks construidos:", marks);
+//     setMarkedDates(marks);
+
+//   } catch (err) {
+//     console.error("❌ Error al obtener disponibilidades:", err);
+//   }
+// };
 
 
 // const fetchHorariosDisponibles = async (fecha, idmedico) => {
